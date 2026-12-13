@@ -4,6 +4,8 @@
 // then updateAnimation(dt) before every frame. The app (and test sliders)
 // drive the animation only through setState({ rpm, speed, fuel }).
 
+import * as THREE from 'three';
+
 // Real motion is too fast to follow on screen, so everything is slowed down.
 const SLOWDOWN = 20;
 
@@ -19,6 +21,15 @@ const ROD_LENGTH = 1.4;     // l
 const CRANK_AXIS_Y = 0.294; // y0
 // Phase of each cylinder relative to the crank angle: 0°, −120°, +120°.
 const CYLINDER_PHASES = [0, -2 * Math.PI / 3, 2 * Math.PI / 3];
+
+// Wheels (top-level nodes, so world X is the axle direction).
+const TIRE_RADIUS = 0.32; // m
+const WHEEL_AXIS = new THREE.Vector3(1, 0, 0);
+const WHEEL_NAMES = [
+  'Tire_FL', 'Tire_FR', 'Tire_RL', 'Tire_RR',
+  // three.js strips dots from names: Disc_FL.001 -> Disc_FL001
+  'Disc_FL', 'Disc_FL001', 'Disc_FL002', 'Disc_FL003',
+];
 
 // Crank angle in radians (0 = model as loaded).
 let crankAngle = 0;
@@ -46,12 +57,29 @@ export function setupAnimation(model) {
     piston: model.getObjectByName(`Piston_${i + 1}`),
     rod: model.getObjectByName(`ConRod_${i + 1}`),
   }));
+
+  parts.wheels = WHEEL_NAMES.map((name) => model.getObjectByName(name)).filter(Boolean);
+  for (const wheel of parts.wheels) {
+    if (wheel.name.startsWith('Tire_')) addWheelMarker(wheel);
+  }
+}
+
+// Tires are uniform, so rotation is hard to see: add a coloured block on each tire.
+// In tire local space the axle is Y and the tread lies in the XZ plane.
+const markerGeometry = new THREE.BoxGeometry(0.07, 0.21, 0.05);
+const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xffc107, roughness: 0.5 });
+function addWheelMarker(tire) {
+  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+  marker.name = `${tire.name}_marker`;
+  marker.position.set(0.24, 0, 0);
+  tire.add(marker);
 }
 
 // Called every frame. dt = seconds since the previous frame.
 export function updateAnimation(dt) {
   if (!parts.crankshaft) return; // model not loaded yet
   updateEngine(dt);
+  updateWheels(dt);
 }
 
 // Crankshaft axis is local X of Engine_root.
@@ -75,5 +103,14 @@ function updateEngine(dt) {
       rod.position.y = y;
       rod.rotation.x = -Math.asin(side / ROD_LENGTH);
     }
+  }
+}
+
+// Speed in km/h -> wheel angle. Positive angle = driving forward.
+function updateWheels(dt) {
+  const angle = (state.speed / 3.6) / TIRE_RADIUS * dt / SLOWDOWN;
+  if (angle === 0) return;
+  for (const wheel of parts.wheels) {
+    wheel.rotateOnWorldAxis(WHEEL_AXIS, angle);
   }
 }
