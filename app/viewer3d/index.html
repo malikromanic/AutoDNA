@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AutoDNA Vehicle View</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1a2e; }
+  #status { position: absolute; top: 10px; left: 12px; color: #fff; font-family: sans-serif; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="status">Loading model…</div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>
