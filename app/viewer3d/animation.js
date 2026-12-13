@@ -13,6 +13,13 @@ const state = { rpm: 0, speed: 0, fuel: 1 };
 // Parts found in the model.
 const parts = {};
 
+// Engine geometry in Engine_root coordinates (crank axis = X, pistons move along Y).
+const CRANK_RADIUS = 0.4;   // r
+const ROD_LENGTH = 1.4;     // l
+const CRANK_AXIS_Y = 0.294; // y0
+// Phase of each cylinder relative to the crank angle: 0°, −120°, +120°.
+const CYLINDER_PHASES = [0, -2 * Math.PI / 3, 2 * Math.PI / 3];
+
 // Crank angle in radians (0 = model as loaded).
 let crankAngle = 0;
 
@@ -34,6 +41,11 @@ export function setState(values) {
 export function setupAnimation(model) {
   parts.crankshaft = model.getObjectByName('Crankshaft');
   parts.flywheel = model.getObjectByName('Flywheel');
+  parts.cylinders = CYLINDER_PHASES.map((phase, i) => ({
+    phase,
+    piston: model.getObjectByName(`Piston_${i + 1}`),
+    rod: model.getObjectByName(`ConRod_${i + 1}`),
+  }));
 }
 
 // Called every frame. dt = seconds since the previous frame.
@@ -49,4 +61,19 @@ function updateEngine(dt) {
 
   parts.crankshaft.rotation.x = crankAngle;
   if (parts.flywheel) parts.flywheel.rotation.x = crankAngle;
+
+  for (const { phase, piston, rod } of parts.cylinders) {
+    const p = crankAngle + phase;
+    const side = CRANK_RADIUS * Math.sin(p); // crank pin offset sideways from the cylinder axis
+    // Slider-crank: piston pin height above the crank axis.
+    const y = CRANK_AXIS_Y + CRANK_RADIUS * Math.cos(p)
+      + Math.sqrt(ROD_LENGTH * ROD_LENGTH - side * side);
+
+    if (piston) piston.position.y = y;
+    if (rod) {
+      // The rod's origin is at the piston pin, so it moves with the piston and tilts towards the crank pin.
+      rod.position.y = y;
+      rod.rotation.x = -Math.asin(side / ROD_LENGTH);
+    }
+  }
 }
