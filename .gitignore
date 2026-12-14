@@ -19,3 +19,9 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Lokalni podatki, ki jih ustvari app
+autodna_elev_cache.json
+data/fuel_features_store.json
+data/segment_records.json
+data/stats_cache.json

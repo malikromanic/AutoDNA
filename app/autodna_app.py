@@ -26,6 +26,7 @@ from AutoDNA.app.ui.dashboard_view import DashboardView
 from AutoDNA.app.ui.elevation_view import ElevationView
 from AutoDNA.app.ui.drives_view import DrivesView
 from AutoDNA.app.ui.stats_view import StatsView
+from AutoDNA.app.ui.vehicle_view import VehicleView
 
 
 class AutoDNAApplication(QMainWindow):
@@ -68,11 +69,13 @@ class AutoDNAApplication(QMainWindow):
         self.stats_view = StatsView()
         self.drives_view = DrivesView()
         self.drives_view.drive_selected.connect(self._load_drive)
-        
+        self.vehicle_view = VehicleView()
+
         self.stack.addWidget(self.dashboard_view)
         self.stack.addWidget(self.elevation_view)
         self.stack.addWidget(self.drives_view)
         self.stack.addWidget(self.stats_view)
+        self.stack.addWidget(self.vehicle_view)
 
 
         self._page_index = {
@@ -80,6 +83,7 @@ class AutoDNAApplication(QMainWindow):
             "Elevation": 1,
             "Drives":    2,
             "Stats":    3,
+            "Vehicle":  4,
         }
         
         self.stack.setCurrentIndex(0)
@@ -116,7 +120,7 @@ class AutoDNAApplication(QMainWindow):
 
 
     def _setup_shortcuts(self):
-        pairs = {"Ctrl+1": "Dashboard", "Ctrl+2": "Elevation", "Ctrl+3": "Drives", "Ctrl+4": "Stats"}
+        pairs = {"Ctrl+1": "Dashboard", "Ctrl+2": "Elevation", "Ctrl+3": "Drives", "Ctrl+4": "Stats", "Ctrl+5": "Vehicle"}
         for key, page in pairs.items():
             QShortcut(QKeySequence(key), self).activated.connect(
                 lambda p=page: self._on_page_changed(p)
@@ -128,6 +132,7 @@ class AutoDNAApplication(QMainWindow):
                 ("Elevation", "Elevation"),
                 ("Drives",    "Drives"),
                 ("Stats",     "Stats"),
+                ("Vehicle",   "Vehicle View"),
                 ]
 
 
