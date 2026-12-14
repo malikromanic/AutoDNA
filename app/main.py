@@ -16,7 +16,8 @@ import traceback
 import os
 from pathlib import Path
 
-os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox --disable-gpu --disable-software-rasterizer --disable-gpu-compositing"
+# GPU must stay enabled: the 3D Vehicle View needs WebGL
+os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--no-sandbox"
 
 # every module imports as "AutoDNA.xxx", so the GITHUB folder (one level
 # above AutoDNA/) needs to be on sys.path, not AutoDNA/ itself
