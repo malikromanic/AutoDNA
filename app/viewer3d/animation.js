@@ -5,6 +5,7 @@
 // drive the animation only through setState({ rpm, speed, fuel }).
 
 import * as THREE from 'three';
+import { createControls } from './controls.js';
 
 // Real motion is too fast to follow on screen, so everything is slowed down.
 const SLOWDOWN = 20;
@@ -30,6 +31,11 @@ const WHEEL_NAMES = [
   // three.js strips dots from names: Disc_FL.001 -> Disc_FL001
   'Disc_FL', 'Disc_FL001', 'Disc_FL002', 'Disc_FL003',
 ];
+
+// Fuel tank: 0.6 x 0.2 x 0.4 box, its origin is the centre (tank local space).
+const TANK_SIZE = new THREE.Vector3(0.6, 0.2, 0.4);
+const TANK_WALL = 0.02; // keep the fuel slightly inside the walls
+const TANK_OPACITY = 0.35;
 
 // Crank angle in radians (0 = model as loaded).
 let crankAngle = 0;
@@ -62,6 +68,9 @@ export function setupAnimation(model) {
   for (const wheel of parts.wheels) {
     if (wheel.name.startsWith('Tire_')) addWheelMarker(wheel);
   }
+
+  const tank = model.getObjectByName('Fuel_tank');
+  if (tank) parts.fuel = setupTank(tank);
 }
 
 // Tires are uniform, so rotation is hard to see: add a coloured block on each tire.
@@ -75,11 +84,32 @@ function addWheelMarker(tire) {
   tire.add(marker);
 }
 
+// Make the tank see-through and put a box of "fuel" inside it.
+// Returns the fuel mesh; its height (scale.y) follows state.fuel.
+function setupTank(tank) {
+  // Clone first: the material could be shared with other parts of the model.
+  tank.material = tank.material.clone();
+  tank.material.transparent = true;
+  tank.material.opacity = TANK_OPACITY;
+  tank.material.depthWrite = false; // so the fuel behind the glass stays visible
+
+  const inner = TANK_SIZE.clone().subScalar(2 * TANK_WALL);
+  const geometry = new THREE.BoxGeometry(inner.x, inner.y, inner.z);
+  geometry.translate(0, inner.y / 2, 0); // origin at the bottom, so scale.y grows upwards
+
+  const fuel = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xff9800, roughness: 0.4 }));
+  fuel.name = 'Fuel_level';
+  fuel.position.y = -inner.y / 2; // bottom of the tank
+  tank.add(fuel);                 // child of the tank, so it uses tank coordinates
+  return fuel;
+}
+
 // Called every frame. dt = seconds since the previous frame.
 export function updateAnimation(dt) {
   if (!parts.crankshaft) return; // model not loaded yet
   updateEngine(dt);
   updateWheels(dt);
+  updateFuel();
 }
 
 // Crankshaft axis is local X of Engine_root.
@@ -114,3 +144,15 @@ function updateWheels(dt) {
     wheel.rotateOnWorldAxis(WHEEL_AXIS, angle);
   }
 }
+
+// Fuel level 0–1 -> height of the fuel box. Red when almost empty.
+function updateFuel() {
+  if (!parts.fuel) return;
+  const level = THREE.MathUtils.clamp(state.fuel, 0, 1);
+  parts.fuel.visible = level > 0;
+  parts.fuel.scale.y = Math.max(level, 0.001); // scale 0 would break the normals
+  parts.fuel.material.color.setHex(level < 0.15 ? 0xe53935 : 0xff9800);
+}
+
+// Test sliders and the bridge for the app (window.autodna.setState).
+createControls(setState, state);
