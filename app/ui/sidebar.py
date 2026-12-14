@@ -18,6 +18,7 @@ NAV_PAGES = [
     ("Elevation",  "⛰️  Elevation"),
     ("Drives",    "🗂️  Drives"),
     ("Stats",    "📈  Stats"),
+    ("Vehicle",  "🚗  Vehicle View"),
 ]
 
 
